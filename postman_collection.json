@@ -1,0 +1,404 @@
+{
+	"info": {
+		"_postman_id": "url-shortener-platform-collection",
+		"name": "URL Shortener Platform",
+		"description": "Complete API collection for the URL Shortener Platform. Covers authentication, URL management, redirection, analytics, dashboard, and health check endpoints.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"variable": [
+		{
+			"key": "base_url",
+			"value": "http://localhost:3000",
+			"type": "string"
+		},
+		{
+			"key": "token",
+			"value": "",
+			"type": "string"
+		}
+	],
+	"item": [
+		{
+			"name": "Authentication",
+			"description": "Endpoints for user registration, login, and profile retrieval.",
+			"item": [
+				{
+					"name": "Register User",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n\t\"name\": \"John Doe\",\n\t\"email\": \"john@example.com\",\n\t\"password\": \"Password123!\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/auth/register",
+							"host": ["{{base_url}}"],
+							"path": ["api", "auth", "register"]
+						},
+						"description": "Register a new user account. Requires name, email, and password in the request body."
+					},
+					"response": []
+				},
+				{
+					"name": "Login User",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"if (pm.response.code === 200) {",
+									"    pm.environment.set('token', pm.response.json().data.token);",
+									"    pm.test('Token saved to environment', function () {",
+									"        pm.expect(pm.environment.get('token')).to.not.be.empty;",
+									"    });",
+									"}"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n\t\"email\": \"john@example.com\",\n\t\"password\": \"Password123!\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/auth/login",
+							"host": ["{{base_url}}"],
+							"path": ["api", "auth", "login"]
+						},
+						"description": "Authenticate an existing user. Returns a JWT token on success. The test script automatically saves the token to the environment variable {{token}} for use in subsequent requests."
+					},
+					"response": []
+				},
+				{
+					"name": "Get Current User Profile",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/auth/me",
+							"host": ["{{base_url}}"],
+							"path": ["api", "auth", "me"]
+						},
+						"description": "Retrieve the profile of the currently authenticated user. Requires a valid Bearer token."
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "URLs",
+			"description": "Endpoints for creating, listing, retrieving, deleting shortened URLs, and generating QR codes.",
+			"item": [
+				{
+					"name": "Shorten URL",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n\t\"url\": \"https://www.example.com/very/long/url/that/needs/shortening\",\n\t\"customAlias\": \"\",\n\t\"expiresAt\": \"\",\n\t\"password\": \"\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/urls/shorten",
+							"host": ["{{base_url}}"],
+							"path": ["api", "urls", "shorten"]
+						},
+						"description": "Create a new shortened URL. The 'url' field is required. Optional fields: 'customAlias' (custom short code), 'expiresAt' (ISO 8601 expiration date), 'password' (password-protect the link)."
+					},
+					"response": []
+				},
+				{
+					"name": "List All URLs",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/urls?page=1&limit=10",
+							"host": ["{{base_url}}"],
+							"path": ["api", "urls"],
+							"query": [
+								{
+									"key": "page",
+									"value": "1",
+									"description": "Page number for pagination (default: 1)"
+								},
+								{
+									"key": "limit",
+									"value": "10",
+									"description": "Number of results per page (default: 10)"
+								}
+							]
+						},
+						"description": "Retrieve a paginated list of all shortened URLs belonging to the authenticated user. Supports 'page' and 'limit' query parameters."
+					},
+					"response": []
+				},
+				{
+					"name": "Get URL by ID",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/urls/:id",
+							"host": ["{{base_url}}"],
+							"path": ["api", "urls", ":id"],
+							"variable": [
+								{
+									"key": "id",
+									"value": "",
+									"description": "The ID of the shortened URL to retrieve"
+								}
+							]
+						},
+						"description": "Retrieve details of a specific shortened URL by its ID. Requires authentication."
+					},
+					"response": []
+				},
+				{
+					"name": "Delete URL by ID",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/urls/:id",
+							"host": ["{{base_url}}"],
+							"path": ["api", "urls", ":id"],
+							"variable": [
+								{
+									"key": "id",
+									"value": "",
+									"description": "The ID of the shortened URL to delete"
+								}
+							]
+						},
+						"description": "Delete a specific shortened URL by its ID. This action is irreversible. Requires authentication."
+					},
+					"response": []
+				},
+				{
+					"name": "Get QR Code for URL",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/urls/:id/qrcode",
+							"host": ["{{base_url}}"],
+							"path": ["api", "urls", ":id", "qrcode"],
+							"variable": [
+								{
+									"key": "id",
+									"value": "",
+									"description": "The ID of the shortened URL to generate a QR code for"
+								}
+							]
+						},
+						"description": "Generate and retrieve a QR code image for the specified shortened URL. Requires authentication."
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Redirection",
+			"description": "Endpoints for resolving short codes to their original URLs, including password-protected links.",
+			"item": [
+				{
+					"name": "Redirect to Original URL",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/:shortCode",
+							"host": ["{{base_url}}"],
+							"path": [":shortCode"],
+							"variable": [
+								{
+									"key": "shortCode",
+									"value": "",
+									"description": "The short code to resolve and redirect"
+								}
+							]
+						},
+						"description": "Redirect to the original URL associated with the given short code. No authentication required. If the URL is password-protected, a password verification step is required first."
+					},
+					"response": []
+				},
+				{
+					"name": "Verify Password for Protected URL",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n\t\"password\": \"your-link-password\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/:shortCode/verify",
+							"host": ["{{base_url}}"],
+							"path": [":shortCode", "verify"],
+							"variable": [
+								{
+									"key": "shortCode",
+									"value": "",
+									"description": "The short code of the password-protected URL"
+								}
+							]
+						},
+						"description": "Verify the password for a password-protected shortened URL. On successful verification, the user is redirected to the original URL."
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Analytics",
+			"description": "Endpoints for viewing click analytics — both an overall overview and per-URL breakdowns.",
+			"item": [
+				{
+					"name": "Get Analytics Overview",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/analytics/overview",
+							"host": ["{{base_url}}"],
+							"path": ["api", "analytics", "overview"]
+						},
+						"description": "Retrieve an overview of analytics data for all shortened URLs owned by the authenticated user. Includes total clicks, top-performing links, and more."
+					},
+					"response": []
+				},
+				{
+					"name": "Get Analytics for Specific URL",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/analytics/:id",
+							"host": ["{{base_url}}"],
+							"path": ["api", "analytics", ":id"],
+							"variable": [
+								{
+									"key": "id",
+									"value": "",
+									"description": "The ID of the shortened URL to get analytics for"
+								}
+							]
+						},
+						"description": "Retrieve detailed analytics data for a specific shortened URL, including click counts, referrers, browsers, devices, and geographic data."
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Dashboard",
+			"description": "Endpoint for the authenticated user's dashboard summary.",
+			"item": [
+				{
+					"name": "Get Dashboard Data",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/dashboard",
+							"host": ["{{base_url}}"],
+							"path": ["api", "dashboard"]
+						},
+						"description": "Retrieve the authenticated user's dashboard data, including a summary of total URLs, total clicks, recent activity, and top-performing links."
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Health",
+			"description": "Endpoint for checking the API server health status.",
+			"item": [
+				{
+					"name": "Health Check",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/health",
+							"host": ["{{base_url}}"],
+							"path": ["api", "health"]
+						},
+						"description": "Check the health status of the API server. Returns server uptime, database connection status, and memory usage. No authentication required."
+					},
+					"response": []
+				}
+			]
+		}
+	]
+}
